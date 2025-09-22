@@ -1,0 +1,88 @@
+-- Creación de la base de datos
+CREATE DATABASE IF NOT EXISTS PrettyGirl_Salon;
+USE PrettyGirl_Salon;
+
+-- Tabla Cliente 
+CREATE TABLE client (
+  id int AUTO_INCREMENT PRIMARY KEY,
+  dni varchar(8) UNIQUE NOT NULL,
+  fullName varchar(255) NOT NULL,
+  phone varchar(15) NOT NULL,
+  email varchar(100) NULL,
+  registrationDate DATE DEFAULT (CURRENT_DATE) NOT NULL
+);
+
+-- Tabla Usuarios (CORREGIDA)
+CREATE TABLE users (
+  id int AUTO_INCREMENT PRIMARY KEY,
+  userName varchar(50) UNIQUE NOT NULL,
+  userPassword varchar(255) NOT NULL,
+  fullName varchar(255) NOT NULL,
+  rol varchar(45) NOT NULL,
+  specialty varchar(100) NULL,
+  email varchar(255) UNIQUE NOT NULL,
+  isActive tinyint(1) DEFAULT 1 NOT NULL 
+);
+
+-- Tabla Servicio 
+CREATE TABLE serviceRequest (
+  id int AUTO_INCREMENT PRIMARY KEY,
+  serviceName varchar(255) NOT NULL,
+  durationMinutes int NOT NULL,
+  servicePrice decimal(10,2) NOT NULL,
+  serviceDescription varchar(500) NULL,  
+  isAvailable tinyint(1) DEFAULT 1 NOT NULL 
+);
+
+-- Tabla Cita
+CREATE TABLE appointment (
+  id int AUTO_INCREMENT PRIMARY KEY,
+  clientId int NOT NULL,
+  serviceId int NOT NULL,
+  userId int NOT NULL,  -- Cambiado de idUser a userId para mayor claridad
+  appointmentDateTime DATETIME NOT NULL,
+  appointmentStatus varchar(20) DEFAULT 'pending' NOT NULL, -- pending, confirmed, completed, cancelled
+  notes varchar(1000), 
+  FOREIGN KEY (clientId) REFERENCES client(id) ON DELETE CASCADE,
+  FOREIGN KEY (serviceId) REFERENCES serviceRequest(id) ON DELETE CASCADE,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_appointment_datetime (appointmentDateTime)
+);
+
+-- Tabla Valoracion 
+CREATE TABLE review (
+  id int AUTO_INCREMENT PRIMARY KEY,
+  appointmentId int NOT NULL,
+  ratingValue int NOT NULL, -- de 1 a 5
+  reviewComment varchar(500),
+  reviewDate DATE DEFAULT (CURRENT_DATE) NOT NULL,
+  response VARCHAR(500),
+  FOREIGN KEY (appointmentId) REFERENCES appointment(id) ON DELETE CASCADE,
+  CHECK (ratingValue BETWEEN 1 AND 5),
+  INDEX idx_review_date (reviewDate)
+);
+
+INSERT INTO client (dni, fullName, phone, email)
+VALUES 
+('12345678', 'Juan Pérez', '987654321', 'juan.perez@example.com'),
+('87654321', 'María López', '912345678', 'maria.lopez@example.com');
+
+INSERT INTO users (userName, userPassword, fullName, rol, specialty, email)
+VALUES
+('admin01', 'hashedPassword1', 'Carlos Sánchez', 'admin', NULL, 'carlos.sanchez@example.com'),
+('doc01', 'hashedPassword2', 'Laura Gómez', 'doctor', 'Dermatología', 'laura.gomez@example.com');
+
+INSERT INTO serviceRequest (serviceName, durationMinutes, servicePrice, serviceDescription)
+VALUES
+('Consulta General', 30, 50.00, 'Revisión médica general.'),
+('Limpieza Facial', 60, 120.00, 'Tratamiento de limpieza facial profunda.');
+
+INSERT INTO appointment (clientId, serviceId, userId, appointmentDateTime, appointmentStatus, notes)
+VALUES
+(1, 1, 2, '2025-09-25 10:00:00', 'confirmed', 'Paciente puntual.'),
+(2, 2, 2, '2025-09-26 15:30:00', 'pending', 'Primera visita.');
+
+INSERT INTO review (appointmentId, ratingValue, reviewComment, response)
+VALUES
+(1, 5, 'Excelente atención, muy profesional.', 'Gracias por su confianza.'),
+(2, 3, 'El servicio fue bueno, pero la espera fue larga.', 'Tomaremos en cuenta su comentario.');
